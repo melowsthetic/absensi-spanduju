@@ -96,7 +96,56 @@ input {
 
 <body>
 <div class="container">
+<!-- DASHBOARD HARIAN -->
+<div class="card">
+  <h2>DASHBOARD SPANDUJU</h2>
+  <p id="tanggalDashboard" class="small">Memuat tanggal...</p>
 
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+
+    <div style="background:#e0f2fe;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Total Siswa</div>
+      <h2 id="dashTotal">-</h2>
+    </div>
+
+    <div style="background:#dcfce7;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Sudah Hadir</div>
+      <h2 id="dashHadir">-</h2>
+    </div>
+
+    <div style="background:#fef3c7;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Terlambat</div>
+      <h2 id="dashTerlambat">-</h2>
+    </div>
+
+    <div style="background:#fee2e2;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Datang Siang</div>
+      <h2 id="dashSiang">-</h2>
+    </div>
+
+    <div style="background:#f1f5f9;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Belum Hadir</div>
+      <h2 id="dashBelum">-</h2>
+    </div>
+
+    <div style="background:#ccfbf1;padding:15px;border-radius:10px;text-align:center;">
+      <div class="small">Sudah Salat Dzuhur</div>
+      <h2 id="dashSholat">-</h2>
+    </div>
+
+  </div>
+
+  <div style="margin-top:15px;background:#f1f5f9;padding:15px;border-radius:10px;text-align:center;">
+    <div class="small">Belum Absen Salat Dzuhur</div>
+    <h2 id="dashBelumSholat">-</h2>
+  </div>
+
+  <button class="primary" onclick="muatDashboard()" style="margin-top:15px;">
+    PERBARUI DASHBOARD
+  </button>
+
+  <p id="statusDashboard" class="small">Menunggu data...</p>
+</div>
 <div class="card">
 <h2>ABSENSI SPANDUJU</h2>
 <p>Absensi Kedatangan dan Kepulangan Siswa</p>
