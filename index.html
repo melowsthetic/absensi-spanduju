@@ -151,13 +151,23 @@ KIRIM INFORMASI VIA WHATSAPP
   <label for="pinRekap">PIN Rekap:</label>
   <input type="password" id="pinRekap" placeholder="Masukkan PIN rekap">
 
-  <button onclick="muatRekapBulanan()">Tampilkan Rekap</button>
+  
+<button class="primary" onclick="muatRekapBulanan()">
+  TAMPILKAN REKAP
+</button>
 
-  <div id="hasilRekap" style="margin-top:15px;"></div>
+<button class="primary" id="btnUnduhExcel"
+  onclick="unduhExcelRekap()" disabled>
+  UNDUH EXCEL (3 SHEET)
+</button>
+
+<div id="hasilRekap" style="margin-top:15px;"></div>
+
 </div>
 
 </div>
-
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
 <script>
 const WORKER_URL =
 "https://absensi-spanduju-api.ismylmyl.workers.dev";
@@ -454,7 +464,9 @@ async function muatRekapBulanan() {
 
 function tampilkanRekapBulanan(data) {
   const hasil = document.getElementById("hasilRekap");
+window.dataRekapBulanan = data;
 
+document.getElementById("btnUnduhExcel").disabled = false;
   // Simpan data rekap agar bisa dipakai saat memilih siswa.
   window.dataRekapSiswa = data.siswa;
 
@@ -591,6 +603,97 @@ function lihatRincianSiswa(id) {
 
   tempat.innerHTML = html;
 }
+  
+function unduhExcelRekap() {
+  const data = window.dataRekapBulanan;
+
+  if (!data) {
+    alert("Silakan tampilkan rekap bulanan terlebih dahulu.");
+    return;
+  }
+
+  if (typeof XLSX === "undefined") {
+    alert("Pustaka Excel belum berhasil dimuat. Periksa koneksi internet.");
+    return;
+  }
+
+  // SHEET 1: REKAP BULANAN
+  const rekap = [
+    ["REKAP ABSENSI BULANAN"],
+    ["Bulan", data.bulan],
+    [],
+    ["ID", "Nama", "Kelas", "Hadir", "Terlambat",
+     "Datang Siang", "Total Tercatat"]
+  ];
+
+  data.siswa.forEach(s => {
+    rekap.push([
+      s.id, s.nama, s.kelas, s.hadir,
+      s.terlambat, s.datangSiang, s.totalTercatat
+    ]);
+  });
+
+  // SHEET 2: RINCIAN HARIAN
+  const rincian = [
+    ["RINCIAN ABSENSI HARIAN"],
+    ["Bulan", data.bulan],
+    [],
+    ["Tanggal", "ID", "Nama", "Kelas",
+     "Jam Datang", "Status", "Alasan Terlambat", "Jam Pulang"]
+  ];
+
+  data.siswa.forEach(s => {
+    s.rincian.forEach(r => {
+      rincian.push([
+        r.tanggal, s.id, s.nama, s.kelas,
+        r.jamDatang, r.status, r.alasan, r.jamPulang
+      ]);
+    });
+  });
+
+  // SHEET 3: REKAP SHOLAT DZUHUR
+  const sholat = [
+    ["REKAP ABSENSI SHOLAT"],
+    ["Bulan", data.bulan],
+    [],
+    ["Tanggal", "ID", "Nama", "Kelas",
+     "Sesi", "Jam Absen", "Status"]
+  ];
+
+  (data.sholat || []).forEach(s => {
+    sholat.push([
+      s.tanggal, s.id, s.nama, s.kelas,
+      s.sesi, s.jamAbsen, s.status
+    ]);
+  });
+
+  // MEMBUAT FILE EXCEL
+  const workbook = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(rekap),
+    "Rekap Bulanan"
+  );
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(rincian),
+    "Rincian Harian"
+  );
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(sholat),
+    "Rekap Sholat"
+  );
+
+  const namaFile = "Rekap_Absensi_SPANDUJU_" +
+    data.bulan + ".xlsx";
+
+  XLSX.writeFile(workbook, namaFile);
+}
+
 </script>
 </body>
 </html>
