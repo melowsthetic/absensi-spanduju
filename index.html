@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Absensi SPANDUJU</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px #0001;
+    }
+    h2, p { text-align: center; }
+    h2 { color: #0f766e; }
+    .mode {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 13px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .mode button { flex: 1; background: #e2e8f0; }
+    .mode button.active {
+      background: #0f766e;
+      color: white;
+    }
+    #reader {
+      width: 100%;
+      margin: 15px auto;
+    }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 16px;
+      margin: 8px 0;
+    }
+    .primary {
+      width: 100%;
+      background: #0f766e;
+      color: white;
+    }
+    #hasil {
+      display: none;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      background: #f1f5f9;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    #wa {
+      display: none;
+      width: 100%;
+      margin-top: 10px;
+      background: #16a34a;
+      color: white;
+      text-decoration: none;
+      text-align: center;
+      padding: 13px 0;
+      border-radius: 9px;
+      box-sizing: border-box;
+    }
+    .small { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>ABSENSI SPANDUJU</h2>
+  <p>Absensi Kedatangan dan Kepulangan Siswa</p>
+
+  <div class="mode">
+    <button id="btnDatang" class="active" onclick="pilihMode('DATANG')">
+      DATANG
+    </button>
+    <button id="btnPulang" onclick="pilihMode('PULANG')">
+      PULANG
+    </button>
+  </div>
+
+  <div id="reader"></div>
+
+  <p class="small">Atau masukkan ID siswa secara manual</p>
+  <input id="inputID" placeholder="Contoh: A001"
+         autocomplete="off">
+  <button class="primary" onclick="absenManual()">
+    KIRIM ID
+  </button>
+
+  <div id="hasil"></div>
+  <a id="wa" href="#" target="_blank" rel="noopener">
+    HUBUNGI ORANG TUA VIA WHATSAPP
+  </a>
+</div>
+
+<script>
+const WORKER_URL =
+  "https://absensi-spanduju-api.ismylmyl.workers.dev";
+
+let modeAbsensi = "DATANG";
+let scanner;
+let sedangProses = false;
+let scannerAktif = false;
+
+function pilihMode(mode) {
+  modeAbsensi = mode;
+  document.getElementById("btnDatang").classList.toggle(
+    "active", mode === "DATANG"
+  );
+  document.getElementById("btnPulang").classList.toggle(
+    "active", mode === "PULANG"
+  );
+  tampilkanPesan("Mode absensi: " + mode);
+}
+
+function tampilkanPesan(pesan) {
+  const hasil = document.getElementById("hasil");
+  hasil.style.display = "block";
+  hasil.innerHTML = pesan;
+  document.getElementById("wa").style.display = "none";
+}
+
+async function mulaiScanner() {
+  if (scannerAktif) return;
+
+  try {
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 180 } },
+      (teks) => {
+        if (!sedangProses) prosesID(teks);
+      }
+    );
+
+    scannerAktif = true;
+  } catch (error) {
+    tampilkanPesan(
+      "Kamera belum dapat dibuka. Pastikan izin kamera diberikan " +
+      "kepada browser dan website menggunakan HTTPS. " +
+      "Jika perlu, gunakan input ID manual."
+    );
+  }
+}
+
+async function prosesID(id) {
+  id = String(id || "").trim().toUpperCase();
+  if (!id || sedangProses) return;
+
+  sedangProses = true;
+  document.getElementById("inputID").value = "";
+  tampilkanPesan("Memproses absensi...");
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "absensi",
+        id: id,
+        mode: modeAbsensi
+      })
+    });
+
+    const data = await response.json();
+    tampilkanHasil(data);
+
+  } catch (error) {
+    tampilkanPesan(
+      "Gagal menghubungi server. Periksa koneksi internet " +
+      "dan coba kembali."
+    );
+  }
+
+  sedangProses = false;
+}
+
+function tampilkanHasil(data) {
+  const hasil = document.getElementById("hasil");
+  const wa = document.getElementById("wa");
+
+  hasil.style.display = "block";
+  wa.style.display = "none";
+
+  if (!data.sukses) {
+    hasil.innerHTML =
+      "<b>ABSENSI GAGAL</b><br>" +
+      (data.pesan || "Data tidak dapat diproses.") +
+      (data.nama ? "<br>Nama: " + aman(data.nama) : "");
+    return;
+  }
+
+  hasil.innerHTML =
+    "<b>ABSENSI BERHASIL</b><br>" +
+    "Nama: " + aman(data.nama) + "<br>" +
+    "Kelas: " + aman(data.kelas) + "<br>" +
+    "ID: " + aman(data.id) + "<br>" +
+    "Jam: " + aman(data.jam) + "<br>" +
+    "Status: <b>" + aman(data.status) + "</b><br>" +
+    aman(data.pesan || "");
+
+  if (
+    data.jenis === "DATANG" &&
+    (data.status === "TERLAMBAT" ||
+     data.status === "DATANG SIANG") &&
+    data.waOrtu
+  ) {
+    const pesan =
+      "Assalamu'alaikum Bapak/Ibu. Kami informasikan bahwa " +
+      data.nama + " dari kelas " + data.kelas +
+      " datang " + data.status.toLowerCase() +
+      " di sekolah pada pukul " + data.jam +
+      ". Terima kasih.";
+
+    wa.href = "https://wa.me/" +
+      String(data.waOrtu).replace(/\D/g, "") +
+      "?text=" + encodeURIComponent(pesan);
+
+    wa.style.display = "block";
+  }
+}
+
+function aman(teks) {
+  return String(teks == null ? "" : teks).replace(
+    /[&<>"']/g,
+    karakter => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[karakter]
+  );
+}
+
+function absenManual() {
+  const id = document.getElementById("inputID").value;
+  prosesID(id);
+}
+
+document.getElementById("inputID").addEventListener(
+  "keydown",
+  function(event) {
+    if (event.key === "Enter") absenManual();
+  }
+);
+
+mulaiScanner();
+</script>
+</body>
+</html>
