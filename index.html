@@ -140,6 +140,22 @@ KIRIM INFORMASI VIA WHATSAPP
 </a>
 </div>
 
+<!-- REKAP ABSENSI BULANAN -->
+<div class="card">
+  <h3>REKAP ABSENSI BULANAN</h3>
+  <p>Lihat rekap kehadiran seluruh siswa berdasarkan bulan.</p>
+
+  <label for="bulanRekap">Pilih Bulan:</label>
+  <input type="month" id="bulanRekap">
+
+  <label for="pinRekap">PIN Rekap:</label>
+  <input type="password" id="pinRekap" placeholder="Masukkan PIN rekap">
+
+  <button onclick="muatRekapBulanan()">Tampilkan Rekap</button>
+
+  <div id="hasilRekap" style="margin-top:15px;"></div>
+</div>
+
 </div>
 
 <script>
@@ -386,6 +402,101 @@ document.getElementById("inputID").addEventListener(
 );
 
 mulaiScanner();
+  
+// ===================================
+// REKAP ABSENSI BULANAN
+// ===================================
+
+async function muatRekapBulanan() {
+  const bulan = document.getElementById("bulanRekap").value;
+  const pin = document.getElementById("pinRekap").value;
+  const hasil = document.getElementById("hasilRekap");
+
+  if (!bulan) {
+    alert("Silakan pilih bulan terlebih dahulu.");
+    return;
+  }
+
+  if (!pin) {
+    alert("Silakan masukkan PIN rekap.");
+    return;
+  }
+
+  hasil.innerHTML = "Sedang mengambil data rekap...";
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action: "rekapBulanan",
+        pin: pin,
+        bulan: bulan
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.sukses) {
+      throw new Error(data.pesan || "Gagal mengambil rekap.");
+    }
+
+    tampilkanRekapBulanan(data);
+
+  } catch (error) {
+    hasil.innerHTML =
+      '<p style="color:red;">' + aman(error.message) + '</p>';
+  }
+}
+
+function tampilkanRekapBulanan(data) {
+  const hasil = document.getElementById("hasilRekap");
+
+  let html = `
+    <h3>HASIL REKAP BULAN ${aman(data.bulan)}</h3>
+    <p>Jumlah seluruh siswa: <b>${data.jumlahSiswa}</b></p>
+    <p>Siswa dengan catatan absensi: <b>${data.jumlahTercatat}</b></p>
+
+    <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama</th>
+          <th>Kelas</th>
+          <th>Hadir</th>
+          <th>Terlambat</th>
+          <th>Datang Siang</th>
+          <th>Total Tercatat</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  data.siswa.forEach(function(s) {
+    html += `
+      <tr>
+        <td>${aman(s.id)}</td>
+        <td>${aman(s.nama)}</td>
+        <td>${aman(s.kelas)}</td>
+        <td>${s.hadir}</td>
+        <td>${s.terlambat}</td>
+        <td>${s.datangSiang}</td>
+        <td>${s.totalTercatat}</td>
+      </tr>
+    `;
+  });
+
+  html += `
+      </tbody>
+    </table>
+    </div>
+  `;
+
+  hasil.innerHTML = html;
+}
 </script>
 </body>
 </html>
