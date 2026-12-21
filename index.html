@@ -451,51 +451,145 @@ async function muatRekapBulanan() {
   }
 }
 
+
 function tampilkanRekapBulanan(data) {
   const hasil = document.getElementById("hasilRekap");
 
+  // Simpan data rekap agar bisa dipakai saat memilih siswa.
+  window.dataRekapSiswa = data.siswa;
+
   let html = `
-    <h3>HASIL REKAP BULAN ${aman(data.bulan)}</h3>
+    <h3>REKAP ABSENSI BULAN ${aman(data.bulan)}</h3>
+
     <p>Jumlah seluruh siswa: <b>${data.jumlahSiswa}</b></p>
     <p>Siswa dengan catatan absensi: <b>${data.jumlahTercatat}</b></p>
 
+    <label>Cari nama atau ID siswa</label>
+    <input type="text" id="cariSiswaRekap"
+      placeholder="Ketik nama atau ID..."
+      oninput="filterSiswaRekap()">
+
+    <label>Filter kelas</label>
+    <select id="filterKelasRekap" onchange="filterSiswaRekap()">
+      <option value="">Semua Kelas</option>
+      ${[...new Set(data.siswa.map(s => s.kelas))]
+        .sort()
+        .map(k => `<option value="${aman(k)}">${aman(k)}</option>`)
+        .join("")}
+    </select>
+
     <div style="overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Nama</th>
-          <th>Kelas</th>
-          <th>Hadir</th>
-          <th>Terlambat</th>
-          <th>Datang Siang</th>
-          <th>Total Tercatat</th>
-        </tr>
-      </thead>
-      <tbody>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama Siswa</th>
+            <th>Kelas</th>
+            <th>Hadir</th>
+            <th>Terlambat</th>
+            <th>Datang Siang</th>
+          </tr>
+        </thead>
+        <tbody id="tabelDaftarSiswa"></tbody>
+      </table>
+    </div>
+
+    <div id="rincianSiswa" style="margin-top:20px;"></div>
   `;
 
-  data.siswa.forEach(function(s) {
+  hasil.innerHTML = html;
+  filterSiswaRekap();
+}
+
+function filterSiswaRekap() {
+  const cari = document.getElementById("cariSiswaRekap").value.toLowerCase();
+  const kelas = document.getElementById("filterKelasRekap").value;
+
+  const siswa = window.dataRekapSiswa.filter(s => {
+    const cocokCari =
+      s.nama.toLowerCase().includes(cari) ||
+      s.id.toLowerCase().includes(cari);
+
+    const cocokKelas = !kelas || s.kelas === kelas;
+
+    return cocokCari && cocokKelas;
+  });
+
+  let html = "";
+
+  siswa.forEach((s, i) => {
     html += `
       <tr>
         <td>${aman(s.id)}</td>
-        <td>${aman(s.nama)}</td>
+        <td>
+          <button type="button"
+            onclick="lihatRincianSiswa('${aman(s.id)}')"
+            style="border:0;background:none;color:#1565c0;
+            text-decoration:underline;cursor:pointer;">
+            ${aman(s.nama)}
+          </button>
+        </td>
         <td>${aman(s.kelas)}</td>
         <td>${s.hadir}</td>
         <td>${s.terlambat}</td>
         <td>${s.datangSiang}</td>
-        <td>${s.totalTercatat}</td>
       </tr>
     `;
   });
 
+  document.getElementById("tabelDaftarSiswa").innerHTML =
+    html || '<tr><td colspan="6">Siswa tidak ditemukan.</td></tr>';
+}
+
+function lihatRincianSiswa(id) {
+  const siswa = window.dataRekapSiswa.find(s => s.id === id);
+  const tempat = document.getElementById("rincianSiswa");
+
+  if (!siswa) return;
+
+  let html = `
+    <h3>RINCIAN ABSENSI SISWA</h3>
+    <p><b>Nama:</b> ${aman(siswa.nama)}</p>
+    <p><b>ID:</b> ${aman(siswa.id)}</p>
+    <p><b>Kelas:</b> ${aman(siswa.kelas)}</p>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Jam Datang</th>
+            <th>Status</th>
+            <th>Alasan Terlambat</th>
+            <th>Jam Pulang</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  if (siswa.rincian.length === 0) {
+    html += '<tr><td colspan="5">Belum ada catatan absensi.</td></tr>';
+  } else {
+    siswa.rincian.forEach(r => {
+      html += `
+        <tr>
+          <td>${aman(r.tanggal)}</td>
+          <td>${aman(r.jamDatang || "-")}</td>
+          <td>${aman(r.status || "-")}</td>
+          <td>${aman(r.alasan || "-")}</td>
+          <td>${aman(r.jamPulang || "-")}</td>
+        </tr>
+      `;
+    });
+  }
+
   html += `
-      </tbody>
-    </table>
+        </tbody>
+      </table>
     </div>
   `;
 
-  hasil.innerHTML = html;
+  tempat.innerHTML = html;
 }
 </script>
 </body>
