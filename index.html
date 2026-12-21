@@ -500,6 +500,7 @@ document.getElementById("btnUnduhExcel").disabled = false;
             <th>Hadir</th>
             <th>Terlambat</th>
             <th>Datang Siang</th>
+            <th>Salat Dzuhur</th>
           </tr>
         </thead>
         <tbody id="tabelDaftarSiswa"></tbody>
@@ -545,12 +546,13 @@ function filterSiswaRekap() {
         <td>${s.hadir}</td>
         <td>${s.terlambat}</td>
         <td>${s.datangSiang}</td>
+        <td>${s.jumlahSholat || 0} kali</td>
       </tr>
     `;
   });
 
   document.getElementById("tabelDaftarSiswa").innerHTML =
-    html || '<tr><td colspan="6">Siswa tidak ditemukan.</td></tr>';
+    html || '<tr><td colspan="7">Siswa tidak ditemukan.</td></tr>';
 }
 
 function lihatRincianSiswa(id) {
