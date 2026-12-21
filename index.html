@@ -301,17 +301,42 @@ async function cariKehadiran() {
       return;
     }
 
-    const pesan =
-      "Assalamu'alaikum Bapak/Ibu Orang Tua/Wali.\n\n" +
-      "Berikut informasi kehadiran ananda di SMP Negeri 27 Balikpapan:\n\n" +
-      "Nama: " + data.nama + "\n" +
-      "Kelas: " + data.kelas + "\n" +
-      "Tanggal: " + data.tanggal + "\n" +
-      "Jam datang: " + jamDatang + "\n" +
-      "Status: " + data.status + "\n" +
-      "Alasan terlambat: " + alasan + "\n" +
-      "Jam pulang: " + jamPulang + "\n\n" +
-      "Demikian informasi kehadiran ananda. Terima kasih.";
+    
+let pesan;
+
+if (
+  data.status === "TERLAMBAT" ||
+  data.status === "DATANG SIANG"
+) {
+  pesan =
+    "Assalamu'alaikum Bapak/Ibu Orang Tua/Wali.\n\n" +
+    "Kami informasikan bahwa ananda " + data.nama +
+    " dari kelas " + data.kelas +
+    " tercatat datang terlambat di SMP Negeri 27 Balikpapan.\n\n" +
+    "Tanggal: " + data.tanggal + "\n" +
+    "Jam datang: " + jamDatang + "\n" +
+    "Status: " + data.status + "\n\n" +
+    "Kami mengimbau Bapak/Ibu untuk terus mengingatkan " +
+    "dan membimbing ananda agar dapat berangkat lebih awal " +
+    "sehingga tiba di sekolah tepat waktu dan tidak tertinggal " +
+    "kegiatan pembelajaran.\n\n" +
+    "Terima kasih atas perhatian dan kerja sama Bapak/Ibu.\n\n" +
+    "Wassalamu'alaikum warahmatullahi wabarakatuh.";
+
+} else {
+  pesan =
+    "Assalamu'alaikum Bapak/Ibu Orang Tua/Wali.\n\n" +
+    "Berikut informasi kehadiran ananda di SMP Negeri 27 Balikpapan:\n\n" +
+    "Nama: " + data.nama + "\n" +
+    "Kelas: " + data.kelas + "\n" +
+    "Tanggal: " + data.tanggal + "\n" +
+    "Jam datang: " + jamDatang + "\n" +
+    "Status: " + data.status + "\n" +
+    "Jam pulang: " + jamPulang + "\n\n" +
+    "Demikian informasi kehadiran ananda. Terima kasih.\n\n" +
+    "Wassalamu'alaikum warahmatullahi wabarakatuh.";
+}
+
 
     let nomor = String(data.waOrtu).replace(/\D/g, "");
     if (nomor.startsWith("0")) {
