@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Absensi Salat Dzuhur SPANDUJU</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px #0001;
+    }
+    h2, p { text-align: center; }
+    h2 { color: #0f766e; }
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+    }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 16px;
+      margin: 8px 0;
+    }
+    button {
+      width: 100%;
+      background: #0f766e;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 13px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    #hasil {
+      display: none;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      background: #f1f5f9;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .small { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>ABSENSI SALAT SPANDUJU</h2>
+  <p>Presensi Salat Berjamaah</p>
+  <h3 style="text-align:center;color:#0f766e">
+    SALAT DZUHUR
+  </h3>
+
+  <div id="reader"></div>
+
+  <p class="small">Atau masukkan ID siswa secara manual</p>
+  <input id="inputID" placeholder="Contoh: A001"
+         autocomplete="off">
+  <button onclick="absenManual()">KIRIM ID</button>
+
+  <div id="hasil"></div>
+</div>
+
+<script>
+const WORKER_URL =
+  "https://absensi-spanduju-api.ismylmyl.workers.dev";
+
+let scanner;
+let sedangProses = false;
+
+function tampilkanPesan(pesan) {
+  const hasil = document.getElementById("hasil");
+  hasil.style.display = "block";
+  hasil.textContent = pesan;
+}
+
+async function mulaiScanner() {
+  try {
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 180 } },
+      (teks) => {
+        if (!sedangProses) prosesID(teks);
+      }
+    );
+  } catch (error) {
+    tampilkanPesan(
+      "Kamera belum dapat dibuka. Periksa izin kamera browser. " +
+      "Bapak/Ibu juga dapat memasukkan ID secara manual."
+    );
+  }
+}
+
+async function prosesID(id) {
+  id = String(id || "").trim().toUpperCase();
+  if (!id || sedangProses) return;
+
+  sedangProses = true;
+  document.getElementById("inputID").value = "";
+  tampilkanPesan("Memproses absensi salat Dzuhur...");
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "sholat",
+        id: id
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.sukses) {
+      tampilkanPesan(
+        "ABSENSI BERHASIL\n" +
+        "Nama: " + (data.nama || "-") + "\n" +
+        "Kelas: " + (data.kelas || "-") + "\n" +
+        "ID: " + (data.id || id) + "\n" +
+        "Jam: " + (data.jam || "-") + "\n" +
+        "Sesi: Dzuhur\n" +
+        (data.pesan || "")
+      );
+    } else {
+      tampilkanPesan(
+        "ABSENSI GAGAL\n" +
+        (data.pesan || "Data tidak dapat diproses.")
+      );
+    }
+  } catch (error) {
+    tampilkanPesan(
+      "Gagal menghubungi server. Periksa koneksi internet."
+    );
+  }
+
+  sedangProses = false;
+}
+
+function absenManual() {
+  prosesID(document.getElementById("inputID").value);
+}
+
+document.getElementById("inputID").addEventListener(
+  "keydown",
+  function(event) {
+    if (event.key === "Enter") absenManual();
+  }
+);
+
+mulaiScanner();
+</script>
+</body>
+</html>
