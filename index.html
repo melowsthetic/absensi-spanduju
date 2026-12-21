@@ -1,141 +1,181 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Absensi SPANDUJU</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      margin: 0;
-      padding: 20px;
-      color: #1e293b;
-    }
-    .container {
-      max-width: 480px;
-      margin: auto;
-      background: white;
-      padding: 22px;
-      border-radius: 16px;
-      box-shadow: 0 4px 15px #0001;
-    }
-    h2, p { text-align: center; }
-    h2 { color: #0f766e; }
-    .mode {
-      display: flex;
-      gap: 10px;
-      margin: 20px 0;
-    }
-    button {
-      border: 0;
-      border-radius: 9px;
-      padding: 13px;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .mode button { flex: 1; background: #e2e8f0; }
-    .mode button.active {
-      background: #0f766e;
-      color: white;
-    }
-    #reader {
-      width: 100%;
-      margin: 15px auto;
-    }
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      font-size: 16px;
-      margin: 8px 0;
-    }
-    .primary {
-      width: 100%;
-      background: #0f766e;
-      color: white;
-    }
-    #hasil {
-      display: none;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 15px;
-      background: #f1f5f9;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
-    #wa {
-      display: none;
-      width: 100%;
-      margin-top: 10px;
-      background: #16a34a;
-      color: white;
-      text-decoration: none;
-      text-align: center;
-      padding: 13px 0;
-      border-radius: 9px;
-      box-sizing: border-box;
-    }
-    .small { color: #64748b; font-size: 13px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi SPANDUJU</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  padding: 16px;
+  color: #1e293b;
+}
+.container {
+  max-width: 480px;
+  margin: auto;
+}
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 15px #0001;
+}
+h2, h3, p { text-align: center; }
+h2 { color: #0f766e; }
+h3 { color: #0f766e; margin-top: 0; }
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 13px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.mode {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+}
+.mode button {
+  flex: 1;
+  background: #e2e8f0;
+}
+.mode button.active {
+  background: #0f766e;
+  color: white;
+}
+#reader {
+  width: 100%;
+  margin: 15px auto;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 16px;
+  margin: 8px 0;
+}
+.primary {
+  width: 100%;
+  background: #0f766e;
+  color: white;
+}
+.wa {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: #16a34a;
+  color: white;
+  text-decoration: none;
+  text-align: center;
+  padding: 13px 0;
+  border-radius: 9px;
+  box-sizing: border-box;
+}
+.result {
+  display: none;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 15px;
+  background: #f1f5f9;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.small {
+  color: #64748b;
+  font-size: 13px;
+}
+</style>
 </head>
+
 <body>
 <div class="container">
-  <h2>ABSENSI SPANDUJU</h2>
-  <p>Absensi Kedatangan dan Kepulangan Siswa</p>
 
-  <div class="mode">
-    <button id="btnDatang" class="active" onclick="pilihMode('DATANG')">
-      DATANG
-    </button>
-    <button id="btnPulang" onclick="pilihMode('PULANG')">
-      PULANG
-    </button>
-  </div>
+<div class="card">
+<h2>ABSENSI SPANDUJU</h2>
+<p>Absensi Kedatangan dan Kepulangan Siswa</p>
 
-  <div id="reader"></div>
+<div class="mode">
+<button id="btnDatang" class="active"
+onclick="pilihMode('DATANG')">DATANG</button>
+<button id="btnPulang"
+onclick="pilihMode('PULANG')">PULANG</button>
+</div>
 
-  <p class="small">Atau masukkan ID siswa secara manual</p>
-  <input id="inputID" placeholder="Contoh: A001"
-         autocomplete="off">
-  <button class="primary" onclick="absenManual()">
-    KIRIM ID
-  </button>
+<div id="reader"></div>
 
-  <div id="hasil"></div>
-  <a id="wa" href="#" target="_blank" rel="noopener">
-    HUBUNGI ORANG TUA VIA WHATSAPP
-  </a>
+<p class="small">Atau masukkan ID siswa secara manual</p>
+<input id="inputID" placeholder="Contoh: A001" autocomplete="off">
+<button class="primary" onclick="absenManual()">KIRIM ID</button>
+
+<div id="hasil" class="result"></div>
+</div>
+
+<div class="card">
+<h3>INFORMASI KEHADIRAN SISWA</h3>
+<p class="small">
+Cari data kehadiran siswa untuk memberikan informasi kepada orang tua.
+</p>
+
+<label>ID Siswa</label>
+<input id="cariID" placeholder="Contoh: A001">
+
+<label>Tanggal Absensi</label>
+<input id="tanggalCari" type="date">
+
+<button class="primary" onclick="cariKehadiran()">
+CARI INFORMASI KEHADIRAN
+</button>
+
+<div id="hasilCari" class="result"></div>
+<a id="waInfo" class="wa" href="#" target="_blank"
+rel="noopener" style="display:none">
+KIRIM INFORMASI VIA WHATSAPP
+</a>
+</div>
+
 </div>
 
 <script>
 const WORKER_URL =
-  "https://absensi-spanduju-api.ismylmyl.workers.dev";
+"https://absensi-spanduju-api.ismylmyl.workers.dev";
 
 let modeAbsensi = "DATANG";
 let scanner;
 let sedangProses = false;
 let scannerAktif = false;
 
-function pilihMode(mode) {
-  modeAbsensi = mode;
-  document.getElementById("btnDatang").classList.toggle(
-    "active", mode === "DATANG"
+function tanggalHariIni() {
+  const sekarang = new Date();
+  const lokal = new Date(
+    sekarang.getTime() -
+    sekarang.getTimezoneOffset() * 60000
   );
-  document.getElementById("btnPulang").classList.toggle(
-    "active", mode === "PULANG"
-  );
-  tampilkanPesan("Mode absensi: " + mode);
+  return lokal.toISOString().slice(0, 10);
 }
+
+document.getElementById("tanggalCari").value =
+tanggalHariIni();
 
 function tampilkanPesan(pesan) {
   const hasil = document.getElementById("hasil");
   hasil.style.display = "block";
-  hasil.innerHTML = pesan;
-  document.getElementById("wa").style.display = "none";
+  hasil.textContent = pesan;
+}
+
+function pilihMode(mode) {
+  modeAbsensi = mode;
+  document.getElementById("btnDatang")
+    .classList.toggle("active", mode === "DATANG");
+  document.getElementById("btnPulang")
+    .classList.toggle("active", mode === "PULANG");
+  tampilkanPesan("Mode absensi: " + mode);
 }
 
 async function mulaiScanner() {
@@ -143,7 +183,6 @@ async function mulaiScanner() {
 
   try {
     scanner = new Html5Qrcode("reader");
-
     await scanner.start(
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 250, height: 180 } },
@@ -151,13 +190,10 @@ async function mulaiScanner() {
         if (!sedangProses) prosesID(teks);
       }
     );
-
     scannerAktif = true;
   } catch (error) {
     tampilkanPesan(
-      "Kamera belum dapat dibuka. Pastikan izin kamera diberikan " +
-      "kepada browser dan website menggunakan HTTPS. " +
-      "Jika perlu, gunakan input ID manual."
+      "Kamera belum dapat dibuka. Gunakan input ID manual."
     );
   }
 }
@@ -183,12 +219,8 @@ async function prosesID(id) {
 
     const data = await response.json();
     tampilkanHasil(data);
-
   } catch (error) {
-    tampilkanPesan(
-      "Gagal menghubungi server. Periksa koneksi internet " +
-      "dan coba kembali."
-    );
+    tampilkanPesan("Gagal menghubungi server.");
   }
 
   sedangProses = false;
@@ -196,16 +228,11 @@ async function prosesID(id) {
 
 function tampilkanHasil(data) {
   const hasil = document.getElementById("hasil");
-  const wa = document.getElementById("wa");
-
   hasil.style.display = "block";
-  wa.style.display = "none";
 
   if (!data.sukses) {
-    hasil.innerHTML =
-      "<b>ABSENSI GAGAL</b><br>" +
-      (data.pesan || "Data tidak dapat diproses.") +
-      (data.nama ? "<br>Nama: " + aman(data.nama) : "");
+    hasil.textContent =
+      "ABSENSI GAGAL\n" + (data.pesan || "Data tidak dapat diproses.");
     return;
   }
 
@@ -215,27 +242,96 @@ function tampilkanHasil(data) {
     "Kelas: " + aman(data.kelas) + "<br>" +
     "ID: " + aman(data.id) + "<br>" +
     "Jam: " + aman(data.jam) + "<br>" +
-    "Status: <b>" + aman(data.status) + "</b><br>" +
+    "Status: " + aman(data.status) + "<br>" +
     aman(data.pesan || "");
+}
 
-  if (
-    data.jenis === "DATANG" &&
-    (data.status === "TERLAMBAT" ||
-     data.status === "DATANG SIANG") &&
-    data.waOrtu
-  ) {
+async function cariKehadiran() {
+  const id = document.getElementById("cariID")
+    .value.trim().toUpperCase();
+  const tanggal = document.getElementById("tanggalCari").value;
+  const hasil = document.getElementById("hasilCari");
+  const tombolWA = document.getElementById("waInfo");
+
+  tombolWA.style.display = "none";
+  hasil.style.display = "block";
+
+  if (!id || !tanggal) {
+    hasil.textContent = "Isi ID siswa dan tanggal terlebih dahulu.";
+    return;
+  }
+
+  hasil.textContent = "Sedang mencari data...";
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "infoKehadiran",
+        id: id,
+        tanggal: tanggal
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.sukses) {
+      hasil.textContent = data.pesan || "Pencarian gagal.";
+      return;
+    }
+
+    const jamDatang = data.jamDatang || "Belum tercatat";
+    const jamPulang = data.jamPulang || "Belum tercatat";
+    const alasan = data.alasan || "-";
+
+    hasil.innerHTML =
+      "<b>INFORMASI KEHADIRAN</b><br>" +
+      "Nama: " + aman(data.nama) + "<br>" +
+      "Kelas: " + aman(data.kelas) + "<br>" +
+      "Tanggal: " + aman(data.tanggal) + "<br>" +
+      "Jam datang: " + aman(jamDatang) + "<br>" +
+      "Status: <b>" + aman(data.status) + "</b><br>" +
+      "Alasan terlambat: " + aman(alasan) + "<br>" +
+      "Jam pulang: " + aman(jamPulang);
+
+    if (!data.waOrtu) {
+      hasil.innerHTML +=
+        "<br><b>Nomor WhatsApp orang tua belum tersedia.</b>";
+      return;
+    }
+
     const pesan =
-      "Assalamu'alaikum Bapak/Ibu. Kami informasikan bahwa " +
-      data.nama + " dari kelas " + data.kelas +
-      " datang " + data.status.toLowerCase() +
-      " di sekolah pada pukul " + data.jam +
-      ". Terima kasih.";
+      "Assalamu'alaikum Bapak/Ibu Orang Tua/Wali.\n\n" +
+      "Berikut informasi kehadiran ananda di SMP Negeri 27 Balikpapan:\n\n" +
+      "Nama: " + data.nama + "\n" +
+      "Kelas: " + data.kelas + "\n" +
+      "Tanggal: " + data.tanggal + "\n" +
+      "Jam datang: " + jamDatang + "\n" +
+      "Status: " + data.status + "\n" +
+      "Alasan terlambat: " + alasan + "\n" +
+      "Jam pulang: " + jamPulang + "\n\n" +
+      "Demikian informasi kehadiran ananda. Terima kasih.";
 
-    wa.href = "https://wa.me/" +
-      String(data.waOrtu).replace(/\D/g, "") +
+    let nomor = String(data.waOrtu).replace(/\D/g, "");
+    if (nomor.startsWith("0")) {
+      nomor = "62" + nomor.substring(1);
+    }
+
+    if (!nomor) {
+      hasil.innerHTML += "<br>Nomor WhatsApp tidak valid.";
+      return;
+    }
+
+    tombolWA.href =
+      "https://wa.me/" + nomor +
       "?text=" + encodeURIComponent(pesan);
 
-    wa.style.display = "block";
+    tombolWA.style.display = "block";
+
+  } catch (error) {
+    hasil.textContent =
+      "Gagal mengambil informasi. Periksa koneksi internet.";
   }
 }
 
