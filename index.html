@@ -631,7 +631,9 @@ function unduhExcelRekap() {
   data.siswa.forEach(s => {
     rekap.push([
       s.id, s.nama, s.kelas, s.hadir,
-      s.terlambat, s.datangSiang, s.totalTercatat
+s.terlambat, s.datangSiang,
+s.jumlahSholat || 0,
+s.totalTercatat
     ]);
   });
 
