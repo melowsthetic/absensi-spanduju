@@ -746,7 +746,52 @@ function unduhExcelRekap() {
 
   XLSX.writeFile(workbook, namaFile);
 }
+// ===================================
+// DASHBOARD ABSENSI HARIAN
+// ===================================
 
+async function muatDashboard() {
+  const status = document.getElementById("statusDashboard");
+
+  status.textContent = "Memuat data dashboard...";
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action: "dashboardHarian"
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.sukses) {
+      throw new Error(data.pesan || "Gagal mengambil data.");
+    }
+
+    document.getElementById("tanggalDashboard").textContent =
+      "Tanggal: " + data.tanggal;
+
+    document.getElementById("dashTotal").textContent = data.totalSiswa;
+    document.getElementById("dashHadir").textContent = data.hadir;
+    document.getElementById("dashTerlambat").textContent = data.terlambat;
+    document.getElementById("dashSiang").textContent = data.datangSiang;
+    document.getElementById("dashBelum").textContent = data.belumHadir;
+    document.getElementById("dashSholat").textContent = data.sudahSholat;
+    document.getElementById("dashBelumSholat").textContent = data.belumSholat;
+
+    status.textContent = "Data berhasil diperbarui.";
+
+  } catch (error) {
+    status.textContent = "Gagal memuat dashboard: " + error.message;
+  }
+}
+
+// Muat dashboard saat halaman dibuka.
+muatDashboard();
 </script>
 </body>
 </html>
