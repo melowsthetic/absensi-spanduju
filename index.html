@@ -210,6 +210,7 @@ KIRIM INFORMASI VIA WHATSAPP
 </a>
 </div>
 
+
 <!-- REKAP ABSENSI PER SISWA -->
 <div class="card">
   <h3>REKAP ABSENSI PER SISWA</h3>
@@ -218,14 +219,20 @@ KIRIM INFORMASI VIA WHATSAPP
   <label for="pinPerSiswa">PIN Rekap:</label>
   <input type="password" id="pinPerSiswa" placeholder="Masukkan PIN rekap">
 
-  <button class="primary" onclick="muatDaftarSiswaRekap()">
-    MUAT DAFTAR SISWA
-  </button>
+  <label for="cariSiswaRekap">Cari Nama atau Kode Siswa:</label>
+  <input
+    type="text"
+    id="cariSiswaRekap"
+    placeholder="Ketik nama atau ID siswa..."
+    autocomplete="off"
+    oninput="cariSiswaUntukRekap()"
+  >
 
-  <label for="pilihSiswaRekap">Pilih Siswa:</label>
-  <select id="pilihSiswaRekap">
-    <option value="">-- Muat daftar siswa terlebih dahulu --</option>
-  </select>
+  <div id="rekomendasiSiswaRekap"></div>
+
+  <input type="hidden" id="idSiswaRekap">
+
+  <p id="siswaTerpilihRekap"></p>
 
   <label for="tanggalAwalRekap">Tanggal Awal:</label>
   <input type="date" id="tanggalAwalRekap">
@@ -234,7 +241,7 @@ KIRIM INFORMASI VIA WHATSAPP
   <input type="date" id="tanggalAkhirRekap">
 
   <button class="primary" onclick="muatRekapPerSiswa()">
-    TAMPILKAN REKAP SISWA
+    TAMPILKAN REKAP
   </button>
 
   <div id="hasilRekapPerSiswa" style="margin-top:15px;"></div>
@@ -1304,60 +1311,126 @@ function tampilkanMonitoringKetidakhadiran() {
 // REKAP ABSENSI PER SISWA
 // ===================================
 
-// Memuat daftar siswa
+
+// ===================================
+// PENCARIAN OTOMATIS SISWA
+// ===================================
+
+window.daftarSiswaUntukRekap = null;
+
 async function muatDaftarSiswaRekap() {
   const pin = document.getElementById("pinPerSiswa").value.trim();
-  const pilihan = document.getElementById("pilihSiswaRekap");
 
   if (!pin) {
-    alert("Silakan masukkan PIN rekap.");
+    throw new Error("Silakan masukkan PIN rekap terlebih dahulu.");
+  }
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      action: "daftarSiswaRekap",
+      pin: pin
+    })
+  });
+
+  const data = await response.json();
+
+  if (!data.sukses) {
+    throw new Error(data.pesan || "Gagal mengambil daftar siswa.");
+  }
+
+  window.daftarSiswaUntukRekap = data.siswa || [];
+}
+
+
+// Pencarian nama atau ID siswa
+async function cariSiswaUntukRekap() {
+  const input = document.getElementById("cariSiswaRekap");
+  const rekomendasi = document.getElementById("rekomendasiSiswaRekap");
+  const idTerpilih = document.getElementById("idSiswaRekap");
+  const keterangan = document.getElementById("siswaTerpilihRekap");
+
+  const kata = input.value.trim().toLowerCase();
+
+  idTerpilih.value = "";
+  keterangan.innerHTML = "";
+
+  if (!kata) {
+    rekomendasi.innerHTML = "";
     return;
   }
 
-  pilihan.innerHTML = '<option value="">Sedang memuat siswa...</option>';
-
   try {
-    const response = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        action: "daftarSiswaRekap",
-        pin: pin
-      })
-    });
-
-    const data = await response.json();
-
-    if (!data.sukses) {
-      throw new Error(data.pesan || "Gagal memuat daftar siswa.");
+    if (!window.daftarSiswaUntukRekap) {
+      rekomendasi.innerHTML = "<p>Memuat daftar siswa...</p>";
+      await muatDaftarSiswaRekap();
     }
 
-    pilihan.innerHTML = '<option value="">-- Pilih Siswa --</option>';
+    const hasilCari = window.daftarSiswaUntukRekap.filter(s => {
+      return (
+        s.nama.toLowerCase().includes(kata) ||
+        s.id.toLowerCase().includes(kata)
+      );
+    }).slice(0, 10);
 
-    data.siswa.forEach(s => {
-      const option = document.createElement("option");
-      option.value = s.id;
-      option.textContent = s.nama + " - " + s.kelas + " (" + s.id + ")";
-      pilihan.appendChild(option);
-    });
-
-    if (data.siswa.length === 0) {
-      pilihan.innerHTML = '<option value="">Belum ada data siswa</option>';
+    if (hasilCari.length === 0) {
+      rekomendasi.innerHTML = "<p>Siswa tidak ditemukan.</p>";
+      return;
     }
+
+    rekomendasi.innerHTML = hasilCari.map((s, index) => `
+      <div
+        onclick="pilihSiswaRekap('${aman(s.id)}')"
+        style="
+          padding:10px;
+          border:1px solid #ddd;
+          border-radius:8px;
+          margin-top:5px;
+          cursor:pointer;
+          background:#f8f9fa;
+        "
+      >
+        <b>${aman(s.nama)}</b><br>
+        <small>${aman(s.id)} - ${aman(s.kelas)}</small>
+      </div>
+    `).join("");
 
   } catch (error) {
-    pilihan.innerHTML = '<option value="">Gagal memuat siswa</option>';
-    alert(error.message);
+    rekomendasi.innerHTML =
+      '<p style="color:red;">' + aman(error.message) + '</p>';
   }
+}
+
+
+// Memilih siswa dari rekomendasi
+function pilihSiswaRekap(id) {
+  const siswa = window.daftarSiswaUntukRekap.find(
+    s => String(s.id) === String(id)
+  );
+
+  if (!siswa) return;
+
+  document.getElementById("idSiswaRekap").value = siswa.id;
+
+  document.getElementById("cariSiswaRekap").value =
+    siswa.nama + " - " + siswa.id;
+
+  document.getElementById("siswaTerpilihRekap").innerHTML =
+    "Siswa terpilih: <b>" +
+    aman(siswa.nama) + "</b> (" +
+    aman(siswa.kelas) + ")";
+
+  document.getElementById("rekomendasiSiswaRekap").innerHTML = "";
 }
 
 
 // Menampilkan rekap satu siswa
 async function muatRekapPerSiswa() {
   const pin = document.getElementById("pinPerSiswa").value.trim();
-  const id = document.getElementById("pilihSiswaRekap").value;
+  const id = document.getElementById("idSiswaRekap").value;
   const tanggalAwal = document.getElementById("tanggalAwalRekap").value;
   const tanggalAkhir = document.getElementById("tanggalAkhirRekap").value;
   const hasil = document.getElementById("hasilRekapPerSiswa");
