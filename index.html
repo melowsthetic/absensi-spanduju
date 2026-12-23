@@ -96,6 +96,26 @@ input {
 
 <body>
 <div class="container">
+<div class="card">
+<h2>ABSENSI SPANDUJU</h2>
+<p>Absensi Kedatangan dan Kepulangan Siswa</p>
+
+<div class="mode">
+<button id="btnDatang" class="active"
+onclick="pilihMode('DATANG')">DATANG</button>
+<button id="btnPulang"
+onclick="pilihMode('PULANG')">PULANG</button>
+</div>
+
+<div id="reader"></div>
+
+<p class="small">Atau masukkan ID siswa secara manual</p>
+<input id="inputID" placeholder="Contoh: A001" autocomplete="off">
+<button class="primary" onclick="absenManual()">KIRIM ID</button>
+
+<div id="hasil" class="result"></div>
+</div>
+
 <!-- DASHBOARD HARIAN -->
 <div class="card">
   <h2>DASHBOARD SPANDUJU</h2>
@@ -157,25 +177,6 @@ input {
   </button>
 
   <p id="statusDashboard" class="small">Menunggu data...</p>
-</div>
-<div class="card">
-<h2>ABSENSI SPANDUJU</h2>
-<p>Absensi Kedatangan dan Kepulangan Siswa</p>
-
-<div class="mode">
-<button id="btnDatang" class="active"
-onclick="pilihMode('DATANG')">DATANG</button>
-<button id="btnPulang"
-onclick="pilihMode('PULANG')">PULANG</button>
-</div>
-
-<div id="reader"></div>
-
-<p class="small">Atau masukkan ID siswa secara manual</p>
-<input id="inputID" placeholder="Contoh: A001" autocomplete="off">
-<button class="primary" onclick="absenManual()">KIRIM ID</button>
-
-<div id="hasil" class="result"></div>
 </div>
 
 <div class="card">
