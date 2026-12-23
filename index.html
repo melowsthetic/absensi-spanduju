@@ -136,9 +136,21 @@ input {
   </div>
 
   <div style="margin-top:15px;background:#f1f5f9;padding:15px;border-radius:10px;text-align:center;">
-    <div class="small">Belum Absen Salat Dzuhur</div>
-    <h2 id="dashBelumSholat">-</h2>
+  <div class="small">Belum Absen Salat Dzuhur</div>
+  <h2 id="dashBelumSholat">-</h2>
+</div>
+
+<div style="margin-top:15px;background:#ccfbf1;padding:15px;border-radius:10px;text-align:center;">
+  <div class="small">Sudah Ibadah Pagi</div>
+  <h2 id="dashIbadahPagi">-</h2>
+</div>
+
+<div style="margin-top:15px;background:#fee2e2;padding:15px;border-radius:10px;">
+  <h3 style="margin-top:0;">DAFTAR SISWA TIDAK MASUK</h3>
+  <div id="dashDaftarTidakMasuk" class="small">
+    Memuat data...
   </div>
+</div>
 
   <button class="primary" onclick="muatDashboard()" style="margin-top:15px;">
     PERBARUI DASHBOARD
@@ -782,6 +794,25 @@ async function muatDashboard() {
     document.getElementById("dashBelum").textContent = data.belumHadir;
     document.getElementById("dashSholat").textContent = data.sudahSholat;
     document.getElementById("dashBelumSholat").textContent = data.belumSholat;
+
+    // Jumlah siswa yang sudah ibadah pagi
+    document.getElementById("dashIbadahPagi").textContent =
+      data.jumlahIbadahPagi ?? 0;
+
+    // Daftar siswa yang sudah diinput tidak hadir
+    const daftar = document.getElementById("dashDaftarTidakMasuk");
+
+    if (data.daftarKetidakhadiran && data.daftarKetidakhadiran.length > 0) {
+      daftar.innerHTML = data.daftarKetidakhadiran.map((siswa, index) => `
+        <div style="background:white;padding:10px;border-radius:8px;margin-top:8px;">
+          <strong>${index + 1}. ${aman(siswa.nama)}</strong><br>
+          Kelas: ${aman(siswa.kelas)}<br>
+          Keterangan: ${aman(siswa.alasan)}
+        </div>
+      `).join("");
+    } else {
+      daftar.textContent = "Belum ada data siswa tidak masuk yang diinput hari ini.";
+    }
 
     status.textContent = "Data berhasil diperbarui.";
 
