@@ -534,11 +534,11 @@ async function muatRekapBulanan() {
 
 function tampilkanRekapBulanan(data) {
   const hasil = document.getElementById("hasilRekap");
-window.dataRekapBulanan = data;
 
-document.getElementById("btnUnduhExcel").disabled = false;
-  // Simpan data rekap agar bisa dipakai saat memilih siswa.
+  window.dataRekapBulanan = data;
   window.dataRekapSiswa = data.siswa;
+
+  document.getElementById("btnUnduhExcel").disabled = false;
 
   let html = `
     <h3>REKAP ABSENSI BULAN ${aman(data.bulan)}</h3>
@@ -571,6 +571,8 @@ document.getElementById("btnUnduhExcel").disabled = false;
             <th>Terlambat</th>
             <th>Datang Siang</th>
             <th>Salat Dzuhur</th>
+            <th>Ibadah Pagi</th>
+            <th>Tidak Hadir</th>
           </tr>
         </thead>
         <tbody id="tabelDaftarSiswa"></tbody>
@@ -583,7 +585,6 @@ document.getElementById("btnUnduhExcel").disabled = false;
   hasil.innerHTML = html;
   filterSiswaRekap();
 }
-
 function filterSiswaRekap() {
   const cari = document.getElementById("cariSiswaRekap").value.toLowerCase();
   const kelas = document.getElementById("filterKelasRekap").value;
@@ -600,7 +601,7 @@ function filterSiswaRekap() {
 
   let html = "";
 
-  siswa.forEach((s, i) => {
+  siswa.forEach(s => {
     html += `
       <tr>
         <td>${aman(s.id)}</td>
@@ -613,18 +614,19 @@ function filterSiswaRekap() {
           </button>
         </td>
         <td>${aman(s.kelas)}</td>
-        <td>${s.hadir}</td>
-        <td>${s.terlambat}</td>
-        <td>${s.datangSiang}</td>
+        <td>${s.hadir || 0}</td>
+        <td>${s.terlambat || 0}</td>
+        <td>${s.datangSiang || 0}</td>
         <td>${s.jumlahSholat || 0} kali</td>
+        <td>${s.jumlahIbadahPagi || 0} kali</td>
+        <td>${s.tidakHadir || 0} kali</td>
       </tr>
     `;
   });
 
   document.getElementById("tabelDaftarSiswa").innerHTML =
-    html || '<tr><td colspan="7">Siswa tidak ditemukan.</td></tr>';
+    html || '<tr><td colspan="9">Siswa tidak ditemukan.</td></tr>';
 }
-
 function lihatRincianSiswa(id) {
   const siswa = window.dataRekapSiswa.find(s => s.id === id);
   const tempat = document.getElementById("rincianSiswa");
