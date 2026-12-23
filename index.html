@@ -676,6 +676,7 @@ function lihatRincianSiswa(id) {
   tempat.innerHTML = html;
 }
   
+
 function unduhExcelRekap() {
   const data = window.dataRekapBulanan;
 
@@ -730,14 +731,8 @@ function unduhExcelRekap() {
   (data.siswa || []).forEach(s => {
     (s.rincian || []).forEach(r => {
       rincian.push([
-        r.tanggal,
-        s.id,
-        s.nama,
-        s.kelas,
-        r.jamDatang,
-        r.status,
-        r.alasan,
-        r.jamPulang
+        r.tanggal, s.id, s.nama, s.kelas,
+        r.jamDatang, r.status, r.alasan, r.jamPulang
       ]);
     });
   });
@@ -755,13 +750,8 @@ function unduhExcelRekap() {
 
   (data.sholat || []).forEach(s => {
     sholat.push([
-      s.tanggal,
-      s.id,
-      s.nama,
-      s.kelas,
-      s.sesi,
-      s.jamAbsen,
-      s.status
+      s.tanggal, s.id, s.nama, s.kelas,
+      s.sesi, s.jamAbsen, s.status
     ]);
   });
 
@@ -770,7 +760,7 @@ function unduhExcelRekap() {
     ["REKAP KETIDAKHADIRAN SISWA"],
     ["Bulan", data.bulan],
     [],
-    ["Tanggal", "ID", "Nama", "Kelas", "Alasan"]
+    ["Tanggal", "ID", "Nama", "Kelas", "Alasan", "Waktu Input"]
   ];
 
   (data.ketidakhadiran || []).forEach(s => {
@@ -779,7 +769,8 @@ function unduhExcelRekap() {
       s.id,
       s.nama,
       s.kelas,
-      s.alasan
+      s.alasan || "Belum ada keterangan",
+      s.waktuInput || ""
     ]);
   });
 
