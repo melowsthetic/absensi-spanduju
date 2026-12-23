@@ -627,11 +627,22 @@ function filterSiswaRekap() {
   document.getElementById("tabelDaftarSiswa").innerHTML =
     html || '<tr><td colspan="9">Siswa tidak ditemukan.</td></tr>';
 }
+
 function lihatRincianSiswa(id) {
   const siswa = window.dataRekapSiswa.find(s => s.id === id);
   const tempat = document.getElementById("rincianSiswa");
+  const data = window.dataRekapBulanan;
 
   if (!siswa) return;
+
+  const ketidakhadiran = (data.ketidakhadiran || [])
+    .filter(r => String(r.id).toUpperCase() === String(id).toUpperCase());
+
+  const sholat = (data.sholat || [])
+    .filter(r => String(r.id).toUpperCase() === String(id).toUpperCase());
+
+  const ibadahPagi = (data.ibadahPagi || [])
+    .filter(r => String(r.id).toUpperCase() === String(id).toUpperCase());
 
   let html = `
     <h3>RINCIAN ABSENSI SISWA</h3>
@@ -639,6 +650,16 @@ function lihatRincianSiswa(id) {
     <p><b>ID:</b> ${aman(siswa.id)}</p>
     <p><b>Kelas:</b> ${aman(siswa.kelas)}</p>
 
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:15px;">
+      <div><b>Hadir:</b> ${siswa.hadir || 0}</div>
+      <div><b>Terlambat:</b> ${siswa.terlambat || 0}</div>
+      <div><b>Datang Siang:</b> ${siswa.datangSiang || 0}</div>
+      <div><b>Tidak Hadir:</b> ${siswa.tidakHadir || 0}</div>
+      <div><b>Salat Dzuhur:</b> ${siswa.jumlahSholat || 0}</div>
+      <div><b>Ibadah Pagi:</b> ${siswa.jumlahIbadahPagi || 0}</div>
+    </div>
+
+    <h4>1. RINCIAN ABSENSI HARIAN</h4>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <thead>
@@ -653,7 +674,7 @@ function lihatRincianSiswa(id) {
         <tbody>
   `;
 
-  if (siswa.rincian.length === 0) {
+  if (!siswa.rincian || siswa.rincian.length === 0) {
     html += '<tr><td colspan="5">Belum ada catatan absensi.</td></tr>';
   } else {
     siswa.rincian.forEach(r => {
@@ -673,11 +694,108 @@ function lihatRincianSiswa(id) {
         </tbody>
       </table>
     </div>
+
+    <h4>2. RINCIAN KETIDAKHADIRAN</h4>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Alasan</th>
+            <th>Waktu Input</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  if (ketidakhadiran.length === 0) {
+    html += '<tr><td colspan="3">Tidak ada data ketidakhadiran yang diinput.</td></tr>';
+  } else {
+    ketidakhadiran.forEach(r => {
+      html += `
+        <tr>
+          <td>${aman(r.tanggal)}</td>
+          <td>${aman(r.alasan || "Belum ada keterangan")}</td>
+          <td>${aman(r.waktuInput || "-")}</td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+
+    <h4>3. RIWAYAT SALAT DZUHUR</h4>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Sesi</th>
+            <th>Jam Absen</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  if (sholat.length === 0) {
+    html += '<tr><td colspan="4">Belum ada data salat Dzuhur.</td></tr>';
+  } else {
+    sholat.forEach(r => {
+      html += `
+        <tr>
+          <td>${aman(r.tanggal)}</td>
+          <td>${aman(r.sesi || "-")}</td>
+          <td>${aman(r.jamAbsen || "-")}</td>
+          <td>${aman(r.status || "-")}</td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+
+    <h4>4. RIWAYAT IBADAH PAGI</h4>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Jam Absen</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  if (ibadahPagi.length === 0) {
+    html += '<tr><td colspan="3">Belum ada data ibadah pagi.</td></tr>';
+  } else {
+    ibadahPagi.forEach(r => {
+      html += `
+        <tr>
+          <td>${aman(r.tanggal)}</td>
+          <td>${aman(r.jamAbsen || "-")}</td>
+          <td>${aman(r.status || "-")}</td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
   `;
 
   tempat.innerHTML = html;
 }
-  
 
 function unduhExcelRekap() {
   const data = window.dataRekapBulanan;
