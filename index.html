@@ -793,5 +793,254 @@ async function muatDashboard() {
 // Muat dashboard saat halaman dibuka.
 muatDashboard();
 </script>
+<!-- ================================== -->
+<!-- INPUT & MONITORING KETIDAKHADIRAN -->
+<!-- ================================== -->
+
+<section class="card" id="bagianKetidakhadiran"
+  style="margin-top:30px;padding:20px;">
+
+  <h2>INPUT & MONITORING KETIDAKHADIRAN</h2>
+  <p>Kelola data siswa yang tidak hadir berdasarkan tanggal dan kelas.</p>
+
+  <label>PIN Admin</label>
+  <input type="password" id="pinKetidakhadiran"
+    placeholder="Masukkan PIN rekap">
+
+  <label>Tanggal</label>
+  <input type="date" id="tanggalKetidakhadiran">
+
+  <button onclick="muatDataKetidakhadiran()">
+    Tampilkan Data
+  </button>
+
+  <hr>
+
+  <h3>INPUT KETIDAKHADIRAN</h3>
+
+  <label>Kelas</label>
+  <select id="kelasKetidakhadiran"
+    onchange="filterSiswaKetidakhadiran()">
+    <option value="">Pilih kelas</option>
+  </select>
+
+  <label>Nama Siswa</label>
+  <select id="siswaKetidakhadiran">
+    <option value="">Pilih siswa</option>
+  </select>
+
+  <label>Alasan Tidak Hadir</label>
+  <select id="alasanKetidakhadiran">
+    <option value="SAKIT">Sakit</option>
+    <option value="IZIN">Izin</option>
+    <option value="TANPA KETERANGAN">Tanpa Keterangan</option>
+  </select>
+
+  <button onclick="simpanDataKetidakhadiran()">
+    Simpan Ketidakhadiran
+  </button>
+
+  <p id="pesanKetidakhadiran"></p>
+
+  <hr>
+
+  <h3>MONITORING PER KELAS</h3>
+  <div id="hasilKetidakhadiran">
+    Masukkan PIN dan tanggal, lalu klik Tampilkan Data.
+  </div>
+
+</section>
+
+<script>
+let dataSiswaKetidakhadiran = [];
+let dataAbsenKetidakhadiran = [];
+
+function tanggalHariIniKetidakhadiran() {
+  const sekarang = new Date();
+  const lokal = new Date(
+    sekarang.getTime() - sekarang.getTimezoneOffset() * 60000
+  );
+  return lokal.toISOString().slice(0, 10);
+}
+
+document.getElementById("tanggalKetidakhadiran").value =
+  tanggalHariIniKetidakhadiran();
+
+async function kirimKetidakhadiran(data) {
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(data)
+  });
+
+  return await response.json();
+}
+
+async function muatDataKetidakhadiran() {
+  const pin = document.getElementById("pinKetidakhadiran").value.trim();
+  const tanggal = document.getElementById("tanggalKetidakhadiran").value;
+  const hasil = document.getElementById("hasilKetidakhadiran");
+
+  if (!pin || !tanggal) {
+    alert("PIN dan tanggal wajib diisi.");
+    return;
+  }
+
+  hasil.innerHTML = "Memuat data...";
+
+  try {
+    const data = await kirimKetidakhadiran({
+      action: "dataKetidakhadiran",
+      pin: pin,
+      tanggal: tanggal
+    });
+
+    if (!data.berhasil) {
+      throw new Error(data.pesan || data.error || "Gagal mengambil data.");
+    }
+
+    dataSiswaKetidakhadiran = data.daftarSiswa || [];
+    dataAbsenKetidakhadiran = data.daftarKetidakhadiran || [];
+
+    const pilihanKelas = document.getElementById("kelasKetidakhadiran");
+    pilihanKelas.innerHTML = '<option value="">Pilih kelas</option>';
+
+    (data.daftarKelas || []).forEach(kelas => {
+      const opsi = document.createElement("option");
+      opsi.value = kelas;
+      opsi.textContent = kelas;
+      pilihanKelas.appendChild(opsi);
+    });
+
+    filterSiswaKetidakhadiran();
+    tampilkanMonitoringKetidakhadiran();
+
+  } catch (error) {
+    hasil.textContent = error.message;
+  }
+}
+
+function filterSiswaKetidakhadiran() {
+  const kelas = document.getElementById("kelasKetidakhadiran").value;
+  const pilihan = document.getElementById("siswaKetidakhadiran");
+
+  pilihan.innerHTML = '<option value="">Pilih siswa</option>';
+
+  dataSiswaKetidakhadiran
+    .filter(siswa => siswa.kelas === kelas)
+    .sort((a, b) => a.nama.localeCompare(b.nama))
+    .forEach(siswa => {
+      const opsi = document.createElement("option");
+      opsi.value = siswa.id;
+      opsi.textContent = siswa.nama;
+      pilihan.appendChild(opsi);
+    });
+}
+
+async function simpanDataKetidakhadiran() {
+  const pin = document.getElementById("pinKetidakhadiran").value.trim();
+  const tanggal = document.getElementById("tanggalKetidakhadiran").value;
+  const id = document.getElementById("siswaKetidakhadiran").value;
+  const alasan = document.getElementById("alasanKetidakhadiran").value;
+  const pesan = document.getElementById("pesanKetidakhadiran");
+
+  if (!pin || !tanggal || !id) {
+    alert("Lengkapi PIN, tanggal, kelas, dan siswa.");
+    return;
+  }
+
+  pesan.textContent = "Menyimpan data...";
+
+  try {
+    const data = await kirimKetidakhadiran({
+      action: "simpanKetidakhadiran",
+      pin: pin,
+      tanggal: tanggal,
+      id: id,
+      alasan: alasan
+    });
+
+    if (!data.berhasil) {
+      throw new Error(data.pesan || data.error || "Gagal menyimpan.");
+    }
+
+    pesan.textContent = "Berhasil menyimpan ketidakhadiran.";
+    await muatDataKetidakhadiran();
+
+  } catch (error) {
+    pesan.textContent = error.message;
+  }
+}
+
+function tampilkanMonitoringKetidakhadiran() {
+  const hasil = document.getElementById("hasilKetidakhadiran");
+  const daftarKelas = [...new Set(
+    dataSiswaKetidakhadiran.map(s => s.kelas)
+  )].sort();
+
+  if (!dataSiswaKetidakhadiran.length) {
+    hasil.textContent = "Data siswa tidak ditemukan.";
+    return;
+  }
+
+  hasil.innerHTML = "";
+
+  daftarKelas.forEach(kelas => {
+    const siswaKelas = dataSiswaKetidakhadiran
+      .filter(s => s.kelas === kelas)
+      .sort((a, b) => a.nama.localeCompare(b.nama));
+
+    const bagian = document.createElement("div");
+    bagian.style.marginBottom = "20px";
+
+    const judul = document.createElement("h3");
+    judul.textContent = "KELAS " + kelas;
+    bagian.appendChild(judul);
+
+    const tabel = document.createElement("table");
+    tabel.style.width = "100%";
+    tabel.style.borderCollapse = "collapse";
+
+    const kepala = document.createElement("tr");
+
+    ["No", "Nama Siswa", "Status"].forEach(teks => {
+      const th = document.createElement("th");
+      th.textContent = teks;
+      th.style.border = "1px solid #ddd";
+      th.style.padding = "8px";
+      kepala.appendChild(th);
+    });
+
+    tabel.appendChild(kepala);
+
+    siswaKelas.forEach((siswa, index) => {
+      const catatan = dataAbsenKetidakhadiran.find(
+        a => a.id === siswa.id
+      );
+
+      const tr = document.createElement("tr");
+
+      const status = catatan
+        ? catatan.alasan
+        : "Belum ada keterangan";
+
+      [index + 1, siswa.nama, status].forEach(teks => {
+        const td = document.createElement("td");
+        td.textContent = teks;
+        td.style.border = "1px solid #ddd";
+        td.style.padding = "8px";
+        tr.appendChild(td);
+      });
+
+      tabel.appendChild(tr);
+    });
+
+    bagian.appendChild(tabel);
+    hasil.appendChild(bagian);
+  });
+}
+</script>  
 </body>
 </html>
