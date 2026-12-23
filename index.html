@@ -606,12 +606,13 @@ function filterSiswaRekap() {
       <tr>
         <td>${aman(s.id)}</td>
         <td>
-          <button type="button"
-            onclick="lihatRincianSiswa('${aman(s.id)}')"
-            style="border:0;background:none;color:#1565c0;
-            text-decoration:underline;cursor:pointer;">
-            ${aman(s.nama)}
-          </button>
+         <button type="button"
+         data-id="${aman(s.id)}"
+         onclick="lihatRincianSiswa(this.dataset.id)"
+         style="border:0;background:none;color:#1565c0;
+         text-decoration:underline;cursor:pointer;">
+         ${aman(s.nama)}
+        </button>
         </td>
         <td>${aman(s.kelas)}</td>
         <td>${s.hadir || 0}</td>
