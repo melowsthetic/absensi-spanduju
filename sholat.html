@@ -4,8 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Absensi Salat Dzuhur SPANDUJU</title>
+  <title>Absensi Salat dan Ibadah SPANDUJU</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,6 +15,7 @@
       padding: 20px;
       color: #1e293b;
     }
+
     .container {
       max-width: 480px;
       margin: auto;
@@ -22,12 +24,20 @@
       border-radius: 16px;
       box-shadow: 0 4px 15px #0001;
     }
+
     h2, p { text-align: center; }
     h2 { color: #0f766e; }
-    #reader {
+
+    h3 {
+      text-align: center;
+      color: #0f766e;
+    }
+
+    .reader {
       width: 100%;
       margin: 20px auto;
     }
+
     input {
       box-sizing: border-box;
       width: 100%;
@@ -37,6 +47,7 @@
       font-size: 16px;
       margin: 8px 0;
     }
+
     button {
       width: 100%;
       background: #0f766e;
@@ -46,8 +57,14 @@
       padding: 13px;
       font-size: 15px;
       cursor: pointer;
+      margin: 5px 0;
     }
-    #hasil {
+
+    .tombol-ibadah {
+      background: #2563eb;
+    }
+
+    .hasil {
       display: none;
       padding: 15px;
       border-radius: 10px;
@@ -55,74 +72,214 @@
       background: #f1f5f9;
       line-height: 1.6;
       overflow-wrap: anywhere;
+      white-space: pre-line;
     }
-    .small { color: #64748b; font-size: 13px; }
+
+    .small {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .bagian {
+      border-top: 2px solid #e2e8f0;
+      margin-top: 30px;
+      padding-top: 20px;
+    }
   </style>
 </head>
+
 <body>
 <div class="container">
-  <h2>ABSENSI SALAT SPANDUJU</h2>
-  <p>Presensi Salat Berjamaah</p>
-  <h3 style="text-align:center;color:#0f766e">
-    SALAT DZUHUR
-  </h3>
 
-  <div id="reader"></div>
+  <h2>ABSENSI SPANDUJU</h2>
+  <p>Presensi Salat dan Kegiatan Ibadah Pagi</p>
+
+  <!-- ABSENSI SALAT DZUHUR -->
+  <h3>SALAT DZUHUR</h3>
+
+  <div id="readerDzuhur" class="reader"></div>
+
+  <button onclick="mulaiScanner('dzuhur')">
+    MULAI SCAN SALAT DZUHUR
+  </button>
 
   <p class="small">Atau masukkan ID siswa secara manual</p>
-  <input id="inputID" placeholder="Contoh: A001"
-         autocomplete="off">
-  <button onclick="absenManual()">KIRIM ID</button>
 
-  <div id="hasil"></div>
+  <input id="inputIDSholat"
+         placeholder="Contoh: A001"
+         autocomplete="off">
+
+  <button onclick="absenManual('dzuhur')">
+    KIRIM ID SALAT
+  </button>
+
+  <div id="hasilSholat" class="hasil"></div>
+
+
+  <!-- ABSENSI IBADAH PAGI -->
+  <div class="bagian">
+
+    <h3>IBADAH PAGI</h3>
+
+    <p class="small">
+      Presensi kegiatan ibadah pagi siswa non-Muslim.
+      Setiap siswa cukup melakukan satu kali scan setiap hari.
+    </p>
+
+    <div id="readerIbadah" class="reader"></div>
+
+    <button class="tombol-ibadah"
+            onclick="mulaiScanner('ibadah')">
+      MULAI SCAN IBADAH PAGI
+    </button>
+
+    <p class="small">Atau masukkan ID siswa secara manual</p>
+
+    <input id="inputIDIbadah"
+           placeholder="Contoh: A001"
+           autocomplete="off">
+
+    <button class="tombol-ibadah"
+            onclick="absenManual('ibadah')">
+      KIRIM ID IBADAH
+    </button>
+
+    <div id="hasilIbadah" class="hasil"></div>
+
+  </div>
+
 </div>
 
 <script>
 const WORKER_URL =
   "https://absensi-spanduju-api.ismylmyl.workers.dev";
 
-let scanner;
+let scannerDzuhur = null;
+let scannerIbadah = null;
+let scannerModeAktif = null;
 let sedangProses = false;
 
-function tampilkanPesan(pesan) {
-  const hasil = document.getElementById("hasil");
+function tampilkanPesan(mode, pesan) {
+  const idHasil = mode === "dzuhur"
+    ? "hasilSholat"
+    : "hasilIbadah";
+
+  const hasil = document.getElementById(idHasil);
+
   hasil.style.display = "block";
   hasil.textContent = pesan;
 }
 
-async function mulaiScanner() {
+async function hentikanScanner() {
+  if (!scannerModeAktif) return;
+
+  const scanner = scannerModeAktif === "dzuhur"
+    ? scannerDzuhur
+    : scannerIbadah;
+
   try {
-    scanner = new Html5Qrcode("reader");
+    if (scanner) {
+      await scanner.stop();
+    }
+  } catch (error) {
+    console.log("Scanner sudah berhenti.");
+  }
+
+  scannerModeAktif = null;
+}
+
+async function mulaiScanner(mode) {
+  if (sedangProses) {
+    alert("Sedang memproses absensi. Tunggu sebentar.");
+    return;
+  }
+
+  try {
+    await hentikanScanner();
+
+    const readerID = mode === "dzuhur"
+      ? "readerDzuhur"
+      : "readerIbadah";
+
+    if (mode === "dzuhur") {
+      scannerDzuhur = scannerDzuhur ||
+        new Html5Qrcode(readerID);
+    } else {
+      scannerIbadah = scannerIbadah ||
+        new Html5Qrcode(readerID);
+    }
+
+    const scanner = mode === "dzuhur"
+      ? scannerDzuhur
+      : scannerIbadah;
 
     await scanner.start(
       { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 250, height: 180 } },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 180 }
+      },
       (teks) => {
-        if (!sedangProses) prosesID(teks);
+        if (!sedangProses) {
+          prosesID(teks, mode);
+        }
       }
     );
-  } catch (error) {
+
+    scannerModeAktif = mode;
+
     tampilkanPesan(
+      mode,
+      mode === "dzuhur"
+        ? "Kamera aktif. Silakan scan barcode salat Dzuhur."
+        : "Kamera aktif. Silakan scan barcode ibadah pagi."
+    );
+
+  } catch (error) {
+    scannerModeAktif = null;
+
+    tampilkanPesan(
+      mode,
       "Kamera belum dapat dibuka. Periksa izin kamera browser. " +
-      "Bapak/Ibu juga dapat memasukkan ID secara manual."
+      "Silakan coba lagi atau gunakan input ID manual."
     );
   }
 }
 
-async function prosesID(id) {
+async function prosesID(id, mode) {
   id = String(id || "").trim().toUpperCase();
+
   if (!id || sedangProses) return;
 
   sedangProses = true;
-  document.getElementById("inputID").value = "";
-  tampilkanPesan("Memproses absensi salat Dzuhur...");
+
+  const action = mode === "dzuhur"
+    ? "sholat"
+    : "ibadahPagi";
+
+  const namaKegiatan = mode === "dzuhur"
+    ? "salat Dzuhur"
+    : "ibadah pagi";
+
+  const inputID = mode === "dzuhur"
+    ? "inputIDSholat"
+    : "inputIDIbadah";
+
+  document.getElementById(inputID).value = "";
+
+  tampilkanPesan(
+    mode,
+    "Memproses absensi " + namaKegiatan + "..."
+  );
 
   try {
     const response = await fetch(WORKER_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
-        action: "sholat",
+        action: action,
         id: id
       })
     });
@@ -131,22 +288,27 @@ async function prosesID(id) {
 
     if (data.sukses) {
       tampilkanPesan(
+        mode,
         "ABSENSI BERHASIL\n" +
         "Nama: " + (data.nama || "-") + "\n" +
         "Kelas: " + (data.kelas || "-") + "\n" +
         "ID: " + (data.id || id) + "\n" +
         "Jam: " + (data.jam || "-") + "\n" +
-        "Sesi: Dzuhur\n" +
+        "Kegiatan: " + namaKegiatan + "\n" +
         (data.pesan || "")
       );
+
     } else {
       tampilkanPesan(
+        mode,
         "ABSENSI GAGAL\n" +
         (data.pesan || "Data tidak dapat diproses.")
       );
     }
+
   } catch (error) {
     tampilkanPesan(
+      mode,
       "Gagal menghubungi server. Periksa koneksi internet."
     );
   }
@@ -154,18 +316,34 @@ async function prosesID(id) {
   sedangProses = false;
 }
 
-function absenManual() {
-  prosesID(document.getElementById("inputID").value);
+function absenManual(mode) {
+  const inputID = mode === "dzuhur"
+    ? "inputIDSholat"
+    : "inputIDIbadah";
+
+  prosesID(
+    document.getElementById(inputID).value,
+    mode
+  );
 }
 
-document.getElementById("inputID").addEventListener(
-  "keydown",
-  function(event) {
-    if (event.key === "Enter") absenManual();
-  }
-);
+document.getElementById("inputIDSholat")
+  .addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      absenManual("dzuhur");
+    }
+  });
 
-mulaiScanner();
+document.getElementById("inputIDIbadah")
+  .addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      absenManual("ibadah");
+    }
+  });
+
+// Tetap otomatis membuka scanner salat seperti sistem lama.
+mulaiScanner("dzuhur");
 </script>
+
 </body>
 </html>
