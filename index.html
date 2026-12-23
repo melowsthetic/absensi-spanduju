@@ -691,19 +691,28 @@ function unduhExcelRekap() {
 
   // SHEET 1: REKAP BULANAN
   const rekap = [
-    ["REKAP ABSENSI BULANAN"],
+    ["REKAP ABSENSI BULANAN SPANDUJU"],
     ["Bulan", data.bulan],
     [],
-    ["ID", "Nama", "Kelas", "Hadir", "Terlambat",
- "Datang Siang", "Salat Dzuhur", "Total Tercatat"]
+    [
+      "ID", "Nama", "Kelas", "Hadir", "Terlambat",
+      "Datang Siang", "Tidak Hadir", "Salat Dzuhur",
+      "Ibadah Pagi", "Total Tercatat"
+    ]
   ];
 
-  data.siswa.forEach(s => {
+  (data.siswa || []).forEach(s => {
     rekap.push([
-      s.id, s.nama, s.kelas, s.hadir,
-      s.terlambat, s.datangSiang,
+      s.id,
+      s.nama,
+      s.kelas,
+      s.hadir || 0,
+      s.terlambat || 0,
+      s.datangSiang || 0,
+      s.tidakHadir || 0,
       s.jumlahSholat || 0,
-      s.totalTercatat
+      s.jumlahIbadahPagi || 0,
+      s.totalTercatat || 0
     ]);
   });
 
@@ -712,32 +721,84 @@ function unduhExcelRekap() {
     ["RINCIAN ABSENSI HARIAN"],
     ["Bulan", data.bulan],
     [],
-    ["Tanggal", "ID", "Nama", "Kelas",
-     "Jam Datang", "Status", "Alasan Terlambat", "Jam Pulang"]
+    [
+      "Tanggal", "ID", "Nama", "Kelas",
+      "Jam Datang", "Status", "Alasan Terlambat", "Jam Pulang"
+    ]
   ];
 
-  data.siswa.forEach(s => {
-    s.rincian.forEach(r => {
+  (data.siswa || []).forEach(s => {
+    (s.rincian || []).forEach(r => {
       rincian.push([
-        r.tanggal, s.id, s.nama, s.kelas,
-        r.jamDatang, r.status, r.alasan, r.jamPulang
+        r.tanggal,
+        s.id,
+        s.nama,
+        s.kelas,
+        r.jamDatang,
+        r.status,
+        r.alasan,
+        r.jamPulang
       ]);
     });
   });
 
   // SHEET 3: REKAP SHOLAT DZUHUR
   const sholat = [
-    ["REKAP ABSENSI SHOLAT"],
+    ["REKAP ABSENSI SHOLAT DZUHUR"],
     ["Bulan", data.bulan],
     [],
-    ["Tanggal", "ID", "Nama", "Kelas",
-     "Sesi", "Jam Absen", "Status"]
+    [
+      "Tanggal", "ID", "Nama", "Kelas",
+      "Sesi", "Jam Absen", "Status"
+    ]
   ];
 
   (data.sholat || []).forEach(s => {
     sholat.push([
-      s.tanggal, s.id, s.nama, s.kelas,
-      s.sesi, s.jamAbsen, s.status
+      s.tanggal,
+      s.id,
+      s.nama,
+      s.kelas,
+      s.sesi,
+      s.jamAbsen,
+      s.status
+    ]);
+  });
+
+  // SHEET 4: REKAP KETIDAKHADIRAN
+  const ketidakhadiran = [
+    ["REKAP KETIDAKHADIRAN SISWA"],
+    ["Bulan", data.bulan],
+    [],
+    ["Tanggal", "ID", "Nama", "Kelas", "Alasan"]
+  ];
+
+  (data.ketidakhadiran || []).forEach(s => {
+    ketidakhadiran.push([
+      s.tanggal,
+      s.id,
+      s.nama,
+      s.kelas,
+      s.alasan
+    ]);
+  });
+
+  // SHEET 5: REKAP IBADAH PAGI
+  const ibadahPagi = [
+    ["REKAP ABSENSI IBADAH PAGI"],
+    ["Bulan", data.bulan],
+    [],
+    ["Tanggal", "ID", "Nama", "Kelas", "Jam Absen", "Status"]
+  ];
+
+  (data.ibadahPagi || []).forEach(s => {
+    ibadahPagi.push([
+      s.tanggal,
+      s.id,
+      s.nama,
+      s.kelas,
+      s.jamAbsen,
+      s.status
     ]);
   });
 
@@ -760,6 +821,18 @@ function unduhExcelRekap() {
     workbook,
     XLSX.utils.aoa_to_sheet(sholat),
     "Rekap Sholat"
+  );
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(ketidakhadiran),
+    "Rekap Ketidakhadiran"
+  );
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(ibadahPagi),
+    "Rekap Ibadah Pagi"
   );
 
   const namaFile = "Rekap_Absensi_SPANDUJU_" +
