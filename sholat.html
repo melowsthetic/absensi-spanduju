@@ -159,6 +159,8 @@ let scannerIbadah = null;
 let scannerModeAktif = null;
 let sedangProses = false;
 
+const JEDA_SCAN_MS = 5000;
+let waktuScanTerakhir = 0;
 function tampilkanPesan(mode, pesan) {
   const idHasil = mode === "dzuhur"
     ? "hasilSholat"
@@ -219,11 +221,18 @@ async function mulaiScanner(mode) {
         fps: 10,
         qrbox: { width: 250, height: 180 }
       },
-      (teks) => {
-        if (!sedangProses) {
-          prosesID(teks, mode);
-        }
-      }
+     (teks) => {
+  const sekarang = Date.now();
+
+  if (sedangProses) return;
+
+  if (sekarang - waktuScanTerakhir < JEDA_SCAN_MS) {
+    return;
+  }
+
+  waktuScanTerakhir = sekarang;
+  prosesID(teks, mode);
+}
     );
 
     scannerModeAktif = mode;
