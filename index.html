@@ -284,6 +284,9 @@ let scanner;
 let sedangProses = false;
 let scannerAktif = false;
 
+const JEDA_SCAN_MS = 5000;
+let waktuScanTerakhir = 0;
+
 function tanggalHariIni() {
   const sekarang = new Date();
   const lokal = new Date(
@@ -320,8 +323,17 @@ async function mulaiScanner() {
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 250, height: 180 } },
       (teks) => {
-        if (!sedangProses) prosesID(teks);
-      }
+  const sekarang = Date.now();
+
+  if (sedangProses) return;
+
+  if (sekarang - waktuScanTerakhir < JEDA_SCAN_MS) {
+    return;
+  }
+
+  waktuScanTerakhir = sekarang;
+  prosesID(teks);
+}
     );
     scannerAktif = true;
   } catch (error) {
